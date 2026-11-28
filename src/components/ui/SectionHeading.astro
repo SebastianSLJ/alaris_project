@@ -11,26 +11,23 @@ interface Props {
 const { eyebrow, title, description, id, class: className = "" } = Astro.props;
 ---
 
-<div class:list={["flex max-w-[880px] flex-col gap-5", className]}>
+<div class:list={["flex max-w-[760px] flex-col gap-4", className]}>
   <div data-reveal>
     {
       eyebrow && (
-        <p class="mb-4 flex items-center gap-3 text-[13px] font-semibold uppercase tracking-[0.14em] text-accent">
+        <p class="mb-3 flex items-center gap-3 text-[13px] font-semibold uppercase tracking-[0.14em] text-accent">
           <span aria-hidden="true" class="h-px w-8 bg-current opacity-60" />
           {eyebrow}
         </p>
       )
     }
-    <h2
-      id={id}
-      class="font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] text-fg lg:text-[52px]"
-    >
+    <h2 id={id} class="section-title">
       {title}
     </h2>
   </div>
   {
     description && (
-      <p data-reveal style="--d:100ms" class="max-w-[620px] text-lg leading-[1.55] text-fg-muted">
+      <p data-reveal style="--d:100ms" class="max-w-[600px] text-base leading-[1.6] text-fg-muted lg:text-lg">
         {description}
       </p>
     )

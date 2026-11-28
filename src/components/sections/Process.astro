@@ -14,7 +14,7 @@
  */
 const TRIGGER_RATIO = 0.62;
 const SMOOTHING = 0.12;
-const STEP_GAP = { mobile: "44px", desktop: "56px" };
+const STEP_GAP = { mobile: "32px", desktop: "40px" };
 
 import Button from "../ui/Button.astro";
 import { process } from "../../content/home";
@@ -30,28 +30,28 @@ const last = process.steps.length - 1;
   data-smoothing={SMOOTHING}
   style={`--gap-mobile:${STEP_GAP.mobile};--gap-desktop:${STEP_GAP.desktop}`}
   data-theme="tint"
-  class="tl py-20 lg:py-32"
+  class="tl section-y"
 >
-  <div class="container-x grid gap-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 xl:gap-24">
+  <div class="container-x grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 xl:gap-20">
     <div class="lg:sticky lg:top-32 lg:self-start">
       <h2
         id="process-title"
         data-reveal
-        class="font-display text-[clamp(2.375rem,1.7rem+2.2vw,3.5rem)] font-medium leading-[1.05] tracking-[-0.02em] text-fg"
+        class="section-title"
       >
         {process.title}
       </h2>
       {
         process.description && (
-          <p data-reveal style="--d:100ms" class="mt-5 max-w-[420px] text-lg leading-[1.55] text-fg-muted">
+          <p data-reveal style="--d:100ms" class="mt-4 max-w-[420px] text-base leading-[1.6] text-fg-muted lg:text-lg">
             {process.description}
           </p>
         )
       }
       {
         process.cta && (
-          <div data-reveal style="--d:200ms" class="mt-9 hidden lg:block">
-            <Button href={process.cta.href} interest={process.cta.interest} size="lg">
+          <div data-reveal style="--d:200ms" class="mt-8 hidden lg:block">
+            <Button href={process.cta.href} interest={process.cta.interest}>
               {process.cta.label}
             </Button>
           </div>
@@ -91,7 +91,7 @@ const last = process.steps.length - 1;
                   </span>
                   {step.title}
                 </h3>
-                <p class="mt-2 max-w-[46ch] text-[1.0625rem] leading-[1.6] text-fg-muted lg:text-lg">{step.description}</p>
+                <p class="mt-2 max-w-[46ch] text-[15px] leading-[1.6] text-fg-muted lg:text-base">{step.description}</p>
               </div>
             </li>
           ))
@@ -100,7 +100,7 @@ const last = process.steps.length - 1;
 
       {
         process.cta && (
-          <Button href={process.cta.href} interest={process.cta.interest} size="lg" class="mt-12 w-full sm:w-auto lg:hidden">
+          <Button href={process.cta.href} interest={process.cta.interest} class="mt-10 w-full sm:w-auto lg:hidden">
             {process.cta.label}
           </Button>
         )
@@ -111,7 +111,7 @@ const last = process.steps.length - 1;
 
 <style>
   .tl {
-    --dot: 52px;
+    --dot: 44px;
     --stroke: 2px;
     --gap: var(--gap-mobile);
     --off: var(--border); /* rail + upcoming ring */
@@ -120,7 +120,7 @@ const last = process.steps.length - 1;
   }
   @media (min-width: 1024px) {
     .tl {
-      --dot: 60px;
+      --dot: 52px;
       --gap: var(--gap-desktop);
     }
   }
@@ -199,14 +199,14 @@ const last = process.steps.length - 1;
   }
   .tl-num {
     position: relative;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.02em;
   }
   @media (min-width: 1024px) {
     .tl-num {
-      font-size: 17px;
+      font-size: 15px;
     }
   }
   .tl-check {
@@ -232,7 +232,7 @@ const last = process.steps.length - 1;
   .tl-title {
     /* center the step title on its circle */
     margin-top: calc(var(--dot) / 2 - 0.6em);
-    font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+    font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem);
     line-height: 1.2;
     letter-spacing: -0.01em;
   }
