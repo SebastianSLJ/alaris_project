@@ -155,6 +155,27 @@ section[id] {
     }
   }
 
+  /* Shared vertical rhythm for every content section (one place to tune page density) */
+  .section-y {
+    padding-block: 4rem;
+  }
+  @media (min-width: 1024px) {
+    .section-y {
+      padding-block: 5.5rem;
+    }
+  }
+
+  /* Shared section title size (SectionHeading, Process, Partners) */
+  .section-title {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(2rem, 1.55rem + 1.4vw, 2.75rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    color: var(--fg);
+    text-wrap: balance;
+  }
+
   /* Form controls */
   .field-control {
     width: 100%;

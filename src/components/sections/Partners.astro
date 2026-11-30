@@ -97,19 +97,19 @@ const activeCss = sectors
 const hubSize = `${r2(((HUB_R * 2) / VB) * 100)}%`;
 ---
 
-<section id={partners.id} aria-labelledby="partners-title" data-theme="dark" class="pw relative py-24 lg:py-32">
+<section id={partners.id} aria-labelledby="partners-title" data-theme="dark" class="pw section-y relative">
   <Fragment set:html={`<style>${activeCss}</style>`} />
 
-  <div class="container-x relative z-[1] grid items-center gap-14 min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,560px)] min-[1100px]:gap-20">
+  <div class="container-x relative z-[1] grid items-center gap-10 min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,480px)] min-[1100px]:gap-16">
     <div>
       <h2
         id="partners-title"
         data-reveal
-        class="font-display text-[clamp(2.5rem,4.5vw,4rem)] font-medium leading-[1.05] tracking-[-0.02em] text-fg"
+        class="section-title"
       >
         {partners.title}
       </h2>
-      <p data-reveal style="--d:100ms" class="mt-6 max-w-[520px] text-lg leading-[1.6] text-fg-muted lg:text-xl">
+      <p data-reveal style="--d:100ms" class="mt-4 max-w-[520px] text-base leading-[1.6] text-fg-muted lg:text-lg">
         {partners.description}
       </p>
     </div>
@@ -275,7 +275,7 @@ const hubSize = `${r2(((HUB_R * 2) / VB) * 100)}%`;
   /* explicit width: the wheel is a size container, so it can't take its width from its content */
   .pw-stage {
     width: 100%;
-    max-width: 560px;
+    max-width: 480px;
   }
   .pw-wheel {
     margin-inline: auto;
@@ -284,13 +284,13 @@ const hubSize = `${r2(((HUB_R * 2) / VB) * 100)}%`;
     --bx: 0;
     --by: 0;
     position: relative;
-    width: min(92vw, 560px, 100%);
+    width: min(92vw, 480px, 100%);
     aspect-ratio: 1;
     container-type: inline-size;
   }
   @media (max-width: 639.98px) {
     .pw-wheel {
-      width: min(92vw, 420px, 100%);
+      width: min(88vw, 380px, 100%);
     }
   }
   .pw-wheel[data-active] {

@@ -12,19 +12,19 @@ const policyHref = site.privacyPolicyHref;
   id={contact.id}
   aria-labelledby="contact-title"
   data-theme="tint"
-  class="relative overflow-hidden py-20 lg:py-28"
+  class="section-y relative overflow-hidden"
 >
   <!-- ambient glow -->
   <span
     aria-hidden="true"
     class="pointer-events-none absolute -left-40 top-0 h-[520px] w-[520px] rounded-full bg-accent-fill/10 blur-[140px]"></span>
 
-  <div class="container-x relative grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,620px)] lg:gap-20">
+  <div class="container-x relative grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,580px)] lg:gap-16">
     <!-- ───── Left: intro + contact items ───── -->
     <div>
       <SectionHeading id="contact-title" title={contact.title} description={contact.description} />
 
-      <ul class="mt-10 space-y-3" data-reveal style="--d:150ms">
+      <ul class="mt-8 space-y-2.5" data-reveal style="--d:150ms">
         {
           contact.items.map((it) => (
             <li>
@@ -32,14 +32,14 @@ const policyHref = site.privacyPolicyHref;
                 href={it.href}
                 target={it.href.startsWith("http") ? "_blank" : undefined}
                 rel={it.href.startsWith("http") ? "noopener noreferrer" : undefined}
-                class="group flex items-center gap-4 rounded-2xl border border-line bg-elevated p-4 transition-all hover:border-field hover:shadow-card"
+                class="group flex items-center gap-3.5 rounded-2xl border border-line bg-elevated px-4 py-3 transition-all hover:border-field hover:shadow-card"
               >
-                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent-fill text-accent-contrast">
-                  <Icon name={it.icon} size={22} />
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-fill text-accent-contrast">
+                  <Icon name={it.icon} size={20} />
                 </span>
                 <span class="min-w-0">
                   <span class="block text-xs font-semibold uppercase tracking-[0.12em] text-fg-muted">{it.label}</span>
-                  <span class="mt-0.5 block break-words text-lg font-medium text-fg">{it.value}</span>
+                  <span class="mt-0.5 block break-words text-base font-medium text-fg">{it.value}</span>
                 </span>
               </a>
             </li>
@@ -47,20 +47,20 @@ const policyHref = site.privacyPolicyHref;
         }
       </ul>
 
-      <p data-reveal style="--d:200ms" class="mt-6 flex items-start gap-3 rounded-2xl border border-line p-4 text-[15px] leading-[1.55] text-fg-muted">
+      <p data-reveal style="--d:200ms" class="mt-5 flex items-start gap-3 rounded-2xl border border-line p-4 text-sm leading-[1.55] text-fg-muted">
         <Icon name="clipboard-list" size={20} class="mt-0.5 shrink-0 text-fg-muted" />
         {contact.note}
       </p>
     </div>
 
     <!-- ───── Right: form card ───── -->
-    <div data-reveal style="--d:100ms" data-theme="light" class="rounded-3xl p-6 shadow-card sm:p-9">
+    <div data-reveal style="--d:100ms" data-theme="light" class="rounded-3xl p-6 shadow-card sm:p-8">
       <div data-lead-wrapper>
-        <h3 class="font-display text-3xl font-medium tracking-[-0.01em]">{f.title}</h3>
+        <h3 class="font-display text-2xl font-medium tracking-[-0.01em] lg:text-[28px]">{f.title}</h3>
         <p class="mt-1.5 text-sm text-fg-muted">{f.hint}</p>
 
-        <form data-lead-form data-errors={JSON.stringify(f.errors)} novalidate class="mt-7 space-y-5">
-          <div class="grid gap-5 sm:grid-cols-2">
+        <form data-lead-form data-errors={JSON.stringify(f.errors)} novalidate class="mt-6 space-y-4">
+          <div class="grid gap-4 sm:grid-cols-2">
             <div>
               <label for="lead-name" class="mb-1.5 block text-sm font-medium">{f_.name.label} <span aria-hidden="true">*</span></label>
               <input id="lead-name" name="name" type="text" autocomplete="name" required placeholder={f_.name.placeholder} class="field-control" aria-describedby="lead-name-error" />
@@ -145,7 +145,7 @@ const policyHref = site.privacyPolicyHref;
             data-submit
             data-label-idle={f.submit}
             data-label-sending={f.sending}
-            class="group inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-xl bg-accent-fill text-base font-medium text-accent-contrast shadow-accent transition-all duration-200 hover:bg-accent-fill-hover hover:shadow-accent-lg disabled:cursor-wait disabled:opacity-80"
+            class="group inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-accent-fill text-[15px] font-medium text-accent-contrast shadow-accent transition-all duration-200 hover:bg-accent-fill-hover hover:shadow-accent-lg disabled:cursor-wait disabled:opacity-80"
           >
             <span data-submit-icon class="inline-flex"><Icon name="send" size={19} /></span>
             <span data-submit-spinner class="hidden animate-spin"><Icon name="loader" size={19} strokeWidth={2.2} /></span>

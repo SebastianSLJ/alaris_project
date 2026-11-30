@@ -7,7 +7,7 @@ import type { ImageMetadata } from "astro";
 import pump1 from "../assets/hero/pump-1.png";
 import pump2 from "../assets/hero/pump-2.png";
 import pump3 from "../assets/hero/pump-3.png";
-import gasNetworkRender from "../assets/renders/gas-network.png";
+import gasNetworkRender from "../assets/renders/gas-network-ward.webp";
 /* TEMPORAL — logos de vista previa, NO son marcas aliadas confirmadas. No publicar. */
 import previewBayer from "../assets/Brands/Bayer-Logo-2010.png";
 import previewBoston from "../assets/Brands/boston-scientific-logo-png-transparent.png";
@@ -128,6 +128,8 @@ export interface Service {
   render: {
     /** PENDIENTE: imagen del render 3D (import local o URL). `null` => se muestra el espacio reservado. */
     image: Img | null;
+    /** visor 3D interactivo (ui/PipelinesViewer.astro): "ward" = 3 camas + cuarto técnico, "room" = escenario base */
+    scene3d?: "room" | "ward";
     alt: string;
     caption: string;
     placeholder: string;
@@ -170,7 +172,8 @@ export const services = {
       cta: { label: "Agendar visita técnica", href: "#contacto", interest: "visita", icon: "calendar" },
       render: {
         image: gasNetworkRender as Img | null,
-        alt: "Render 3D de una red de gases medicinales con tuberías de cobre y paneles de control",
+        scene3d: "ward", // "room" = escenario base (3d/build_scene.py) · "ward" = ampliado (3d/ward/build_ward.py)
+        alt: "Render 3D en corte de una sala hospitalaria de 3 camas y su cuarto técnico de gases medicinales: skid de vacío, planta de aire comprimido y red de cobre hasta cada cabecero",
         caption: "Infraestructura técnica para gases medicinales. Imagen de referencia.",
         placeholder: "Render 3D · Redes de gases",
       },

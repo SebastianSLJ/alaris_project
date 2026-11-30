@@ -1,0 +1,829 @@
+---
+/* ═══════════════════════════════════════════════════════════════════════════
+   Visor 3D interactivo de la red de gases medicinales (tarjeta "Diseño de redes de gases").
+
+   Dos escenarios (prop `scene`), cada uno con su modelo y su póster:
+     room  · escenario base: 1 cama + skid de vacío       3d/build_scene.py   → alaris-room.glb, gas-network-3d.webp
+     ward  · ampliado: 3 camas + cuarto técnico de gases  3d/ward/build_ward.py → alaris-ward.glb, gas-network-ward.webp
+
+   - Arrastrar: gira la cámara (con límites, el cuarto nunca se ve por detrás).
+   - Botones: acercar / alejar / restablecer vista.
+   - Leyenda o clic sobre una tubería: resalta esa línea (emisivo #005CFF + bloom + pulso).
+   - Sin WebGL: solo el póster. Con reduced-motion: interactivo, pero sin movimiento automático.
+
+   STAGES: líneas de la leyenda. `pipe` = nombre exacto del objeto en Blender/GLB.
+   ═══════════════════════════════════════════════════════════════════════════ */
+import Pic from "./Pic.astro";
+import roomPoster from "../../assets/renders/gas-network-3d.webp";
+import wardPoster from "../../assets/renders/gas-network-ward.webp";
+
+const STAGES = [
+  { pipe: "pipe_oxigeno", label: "Oxígeno", short: "O₂" },
+  { pipe: "pipe_vacio", label: "Vacío", short: "Vacío" },
+  { pipe: "pipe_aire", label: "Aire medicinal", short: "Aire" },
+  { pipe: "pipe_compresor", label: "Compresor", short: "Compresor" },
+];
+
+/* Escenarios, en coordenadas de Blender (m, Z arriba).
+   view: punto al que mira, giro (°), elevación (°), distancia (m) — igual a la cámara del póster.
+   origins: fuente de cada línea = punto desde donde avanza el pulso de luz.
+   lightShift: corrimiento en x de la luz de estudio respecto al base · shadow: medio ancho del área de sombras (m). */
+const SKID = [0.42, 0.85, 0.5]; // boquilla del tanque de vacío
+const SCENES = {
+  room: {
+    model: "models/alaris-room.glb",
+    poster: roomPoster,
+    view: { target: [2.2, 2.55, 1.0], az: 42, el: 30, dist: 13.4 },
+    origins: { pipe_oxigeno: SKID, pipe_vacio: SKID, pipe_aire: SKID, pipe_compresor: SKID },
+    lightShift: 0,
+    shadow: 5,
+  },
+  ward: {
+    model: "models/alaris-ward.glb",
+    poster: wardPoster,
+    view: { target: [4.45, 2.55, 0.75], az: 38, el: 31, dist: 19.8 },
+    origins: {
+      pipe_vacio: SKID, // skid de vacío
+      pipe_oxigeno: [0.065, 2.025, 0.0], // entrada de la red central por el piso
+      pipe_aire: [0.065, 3.94, 1.4], // estación reguladora (baja presión)
+      pipe_compresor: [0.065, 3.94, 1.55], // estación reguladora (alta presión)
+    },
+    lightShift: 2.3,
+    shadow: 7.5,
+  },
+};
+
+interface Props {
+  scene: keyof typeof SCENES;
+  alt: string;
+}
+const { scene, alt } = Astro.props;
+const cfg = SCENES[scene];
+const data = {
+  stages: STAGES.map((s) => ({ ...s, origin: cfg.origins[s.pipe as keyof typeof cfg.origins] })),
+  view: cfg.view,
+  model: cfg.model,
+  lightShift: cfg.lightShift,
+  shadow: cfg.shadow,
+};
+const image = cfg.poster;
+---
+
+<div class="pv" data-pv data-view={JSON.stringify(data)}>
+  <!-- sin WebGL2 el visor no arranca y queda el póster -->
+  <script is:inline>
+    (function () {
+      var el = document.currentScript && document.currentScript.parentElement;
+      if (!el) return;
+      var ok = false;
+      try {
+        ok = !!(window.WebGL2RenderingContext && document.createElement("canvas").getContext("webgl2"));
+      } catch (e) {}
+      el.setAttribute("data-mode", ok ? "3d" : "static");
+    })();
+  </script>
+
+  <Pic
+    src={image}
+    alt={alt}
+    widths={[640, 960, 1400]}
+    sizes="(min-width: 1024px) 640px, 100vw"
+    class="pv-poster"
+  />
+  <div class="pv-canvas" data-pv-mount aria-hidden="true"></div>
+  <p class="pv-label" data-pv-label aria-hidden="true"></p>
+
+  <div class="pv-ui">
+    <p class="pv-hint" data-pv-hint>
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 3v6h-6"></path></svg>
+      <span class="pv-mouse">Arrastra para girar · clic derecho para mover</span><span class="pv-touch">Desliza para girar</span>
+    </p>
+    <div class="pv-tools" role="group" aria-label="Vista 3D">
+      <button type="button" class="pv-tool pv-zoom" data-pv-zoom="out" aria-label="Alejar">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"></path></svg>
+      </button>
+      <button type="button" class="pv-tool pv-zoom" data-pv-zoom="in" aria-label="Acercar">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+      </button>
+      <button type="button" class="pv-tool" data-pv-reset aria-label="Restablecer vista">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 3v6h6"></path></svg>
+      </button>
+    </div>
+    <div class="pv-legend" role="group" aria-label="Resaltar línea de gas">
+      {
+        STAGES.map((s, i) => (
+          <button type="button" class="pv-chip" data-pv-legend={i} aria-pressed={i === 0 ? "true" : "false"}>
+            <span class="pv-dot" aria-hidden="true" />
+            <span class="pv-full">{s.label}</span>
+            <span class="pv-short" aria-hidden="true">{s.short}</span>
+          </button>
+        ))
+      }
+    </div>
+  </div>
+</div>
+
+<style>
+  .pv {
+    position: absolute;
+    inset: 0;
+    background: var(--bg); /* = fondo del póster (#0a0f1e) */
+  }
+  .pv :global(.pv-poster) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity 600ms ease;
+  }
+  .pv :global(.pv-poster.is-hidden) {
+    opacity: 0;
+  }
+  .pv-canvas {
+    position: absolute;
+    inset: 0;
+  }
+  .pv-canvas :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  .pv-canvas :global(canvas:active) {
+    cursor: grabbing;
+  }
+  .pv-label {
+    position: absolute;
+    left: 0;
+    top: 0;
+    margin: 0;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(6px);
+    color: var(--fg);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -150%);
+    transition: opacity 150ms;
+  }
+  .pv-label:global(.is-visible) {
+    opacity: 1;
+  }
+
+  /* controles: solo cuando el 3D está disponible */
+  .pv-ui {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: none;
+  }
+  .pv[data-mode="3d"] .pv-ui {
+    display: block;
+  }
+  .pv-ui::after {
+    /* velo inferior para que la leyenda se lea sobre la escena */
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 30%;
+    background: linear-gradient(0deg, color-mix(in srgb, var(--bg) 85%, transparent), transparent);
+  }
+  .pv-hint {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    border: 1px solid var(--border);
+    color: var(--fg-muted);
+    font-size: 12px;
+    font-weight: 500;
+    transition: opacity 400ms;
+  }
+  .pv-hint:global(.is-hidden) {
+    opacity: 0;
+  }
+  .pv-tools {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    z-index: 1;
+    display: flex;
+    gap: 6px;
+    pointer-events: auto;
+  }
+  .pv-tool {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    color: var(--fg);
+    cursor: pointer;
+    transition:
+      background-color 150ms,
+      border-color 150ms;
+  }
+  .pv-tool:hover {
+    border-color: color-mix(in srgb, var(--fg) 35%, transparent);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+  }
+  .pv-legend {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    pointer-events: auto;
+  }
+  .pv-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    color: var(--fg-muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      color 150ms,
+      border-color 150ms,
+      background-color 150ms;
+  }
+  .pv-chip:hover {
+    color: var(--fg);
+    border-color: color-mix(in srgb, var(--fg) 30%, transparent);
+  }
+  .pv-chip[aria-pressed="true"] {
+    color: var(--accent-contrast);
+    background: var(--accent-fill);
+    border-color: var(--accent-fill);
+  }
+  .pv-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: currentColor;
+    opacity: 0.7;
+  }
+  /* móvil: una sola fila con etiquetas cortas y sin botones de zoom (la tarjeta mide ~340×210 px) */
+  .pv-full,
+  .pv-zoom,
+  .pv-touch {
+    display: none;
+  }
+  .pv-legend {
+    flex-wrap: nowrap;
+  }
+  @media (pointer: coarse) {
+    .pv-touch {
+      display: inline;
+    }
+    .pv-mouse {
+      display: none;
+    }
+  }
+  @media (min-width: 640px) {
+    .pv-full {
+      display: inline;
+    }
+    .pv-short {
+      display: none;
+    }
+    .pv-zoom {
+      display: grid;
+    }
+    .pv-legend {
+      flex-wrap: wrap;
+    }
+    .pv-chip {
+      height: 32px;
+      padding: 0 13px;
+      font-size: 13px;
+    }
+    .pv-legend,
+    .pv-hint {
+      left: 16px;
+    }
+    .pv-legend {
+      bottom: 16px;
+    }
+    .pv-tools,
+    .pv-hint {
+      top: 16px;
+    }
+    .pv-tools {
+      right: 16px;
+    }
+  }
+</style>
+
+<script>
+  /* Decodificador Draco de three, con URL explícita: el valor por defecto de DRACOLoader usa
+     `new URL(..., import.meta.url)`, que se rompe en `astro dev` (Vite pre-empaqueta three en .vite/deps → 404). */
+  import dracoJsUrl from "three/addons/libs/draco/gltf/draco_wasm_wrapper.js?url";
+  import dracoWasmUrl from "three/addons/libs/draco/gltf/draco_decoder.wasm?url";
+
+  type Cam = { target: [number, number, number]; az: number; el: number; dist: number };
+  type StageDef = { pipe: string; label: string; origin: number[] };
+  type SceneDef = { model: string; lightShift: number; shadow: number };
+
+  document.querySelectorAll<HTMLElement>("[data-pv]").forEach((root) => {
+    if (root.dataset.mode === "3d") init(root);
+  });
+
+  function init(root: HTMLElement) {
+    const { stages, view, ...sceneDef } = JSON.parse(root.dataset.view || "{}") as {
+      stages: StageDef[];
+      view: Cam;
+    } & SceneDef;
+    const ui = {
+      mount: root.querySelector<HTMLElement>("[data-pv-mount]")!,
+      poster: root.querySelector<HTMLElement>(".pv-poster")!,
+      label: root.querySelector<HTMLElement>("[data-pv-label]")!,
+      hint: root.querySelector<HTMLElement>("[data-pv-hint]")!,
+      chips: Array.from(root.querySelectorAll<HTMLButtonElement>("[data-pv-legend]")),
+      zoomIn: root.querySelector<HTMLButtonElement>('[data-pv-zoom="in"]')!,
+      zoomOut: root.querySelector<HTMLButtonElement>('[data-pv-zoom="out"]')!,
+      reset: root.querySelector<HTMLButtonElement>("[data-pv-reset]")!,
+    };
+    // estado compartido entre instancias del renderer (se libera al salir de pantalla)
+    const state = { active: 0, auto: true, touched: false, zoom: 1 };
+
+    const setActive = (i: number, fromUser = false) => {
+      state.active = i;
+      if (fromUser) state.auto = false;
+      ui.chips.forEach((el, k) => el.setAttribute("aria-pressed", String(k === i)));
+    };
+    ui.chips.forEach((chip, i) => chip.addEventListener("click", () => setActive(i, true)));
+
+    let viewer: { dispose(): void } | null = null;
+    let starting = false;
+    let visible = false;
+    new IntersectionObserver(
+      async ([e]) => {
+        visible = e.isIntersecting;
+        if (!visible) {
+          viewer?.dispose();
+          viewer = null;
+          return;
+        }
+        if (viewer || starting) return;
+        starting = true;
+        try {
+          const libs = await loadLibs();
+          if (visible) viewer = await createViewer(libs, { ui, stages, view, scene: sceneDef, state, setActive });
+        } catch (err) {
+          console.error("[PipelinesViewer]", err);
+          root.dataset.mode = "static";
+        } finally {
+          starting = false;
+        }
+      },
+      { rootMargin: "50% 0px" }, // prepara el visor un poco antes de que la tarjeta entre en pantalla
+    ).observe(root);
+  }
+
+  /* ───────────────────────── librerías (import dinámico, una sola vez) ───────────────────────── */
+  let libsPromise: ReturnType<typeof importLibs> | null = null;
+  const loadLibs = () => (libsPromise ??= importLibs());
+
+  async function importLibs() {
+    const [THREE, gltf, draco, orbit, roomEnv, composer, renderPass, bloomPass, outputPass] = await Promise.all([
+      import("three"),
+      import("three/addons/loaders/GLTFLoader.js"),
+      import("three/addons/loaders/DRACOLoader.js"),
+      import("three/addons/controls/OrbitControls.js"),
+      import("three/addons/environments/RoomEnvironment.js"),
+      import("three/addons/postprocessing/EffectComposer.js"),
+      import("three/addons/postprocessing/RenderPass.js"),
+      import("three/addons/postprocessing/UnrealBloomPass.js"),
+      import("three/addons/postprocessing/OutputPass.js"),
+    ]);
+    return {
+      THREE,
+      GLTFLoader: gltf.GLTFLoader,
+      DRACOLoader: draco.DRACOLoader,
+      OrbitControls: orbit.OrbitControls,
+      RoomEnvironment: roomEnv.RoomEnvironment,
+      EffectComposer: composer.EffectComposer,
+      RenderPass: renderPass.RenderPass,
+      UnrealBloomPass: bloomPass.UnrealBloomPass,
+      OutputPass: outputPass.OutputPass,
+    };
+  }
+  type Libs = Awaited<ReturnType<typeof importLibs>>;
+
+  /* ───────────────────────── visor ───────────────────────── */
+  const BASE_URL = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+  const BRAND_BLUE = "#005CFF";
+  const AZ_LIMIT = [6, 84]; // giro permitido (°): solo los lados abiertos del corte
+  const EL_LIMIT = [10, 62]; // elevación permitida (°)
+  const ZOOM_LIMIT = [1, 2.6];
+
+  const models = new Map<string, Promise<any>>(); // cada modelo se descarga una vez y se reutiliza
+
+  async function createViewer(
+    L: Libs,
+    o: {
+      ui: {
+        mount: HTMLElement;
+        poster: HTMLElement;
+        label: HTMLElement;
+        hint: HTMLElement;
+        zoomIn: HTMLButtonElement;
+        zoomOut: HTMLButtonElement;
+        reset: HTMLButtonElement;
+      };
+      stages: StageDef[];
+      view: Cam;
+      scene: SceneDef;
+      state: { active: number; auto: boolean; touched: boolean; zoom: number };
+      setActive: (i: number, fromUser?: boolean) => void;
+    },
+  ) {
+    const { THREE } = L;
+    const { ui, state } = o;
+    const bl = (v: number[]) => new THREE.Vector3(v[0], v[2], -v[1]); // Blender (x,y,z) -> three (x,z,-y)
+    const D2R = Math.PI / 180;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // ── calidad según el equipo ──
+    const coarse = matchMedia("(pointer: coarse)").matches;
+    const low = ((navigator as any).deviceMemory ?? 8) <= 4 || (navigator.hardwareConcurrency ?? 8) <= 4;
+    let pixelRatio = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setClearColor(0x000000, 0); // el fondo lo pone el CSS (= fondo del póster)
+    renderer.toneMapping = THREE.AgXToneMapping;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = !low;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    const canvas = renderer.domElement;
+    ui.mount.appendChild(canvas);
+
+    const scene = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(new L.RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex; // environment neutro para los metales
+    scene.environmentIntensity = 0.22;
+
+    // ── luz de estudio recreada desde Blender (key cálida, rim azul, relleno bajo) ──
+    const sx = o.scene.lightShift; // la luz se centra en el escenario
+    const key = new THREE.DirectionalLight(0xfff3e6, 1.35);
+    key.position.copy(bl([0.6 + sx, -2.6, 6.2]));
+    key.target.position.copy(bl([2.1 + sx, 2.6, 0.6]));
+    key.castShadow = renderer.shadowMap.enabled;
+    key.shadow.mapSize.set(2048, 2048);
+    const half = o.scene.shadow;
+    Object.assign(key.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 1, far: 20 + half * 2 });
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.02;
+    key.shadow.radius = 4;
+    const rim = new THREE.DirectionalLight(BRAND_BLUE, 0.95);
+    rim.position.copy(bl([6.6 + sx * 1.6, 6.4, 4.2]));
+    rim.target.position.copy(bl([2.6 + sx * 1.3, 3.4, 1.4]));
+    const fill = new THREE.HemisphereLight(0xdfe6ff, 0x0a0f1e, 0.3);
+    scene.add(key, key.target, rim, rim.target, fill);
+    for (const x of sx ? [1.3, 4.6, 7.4] : [2.4]) {
+      const inner = new THREE.PointLight(0xeef2ff, 1.2, 6, 2);
+      inner.position.copy(bl([x, 2.6, 2.6]));
+      scene.add(inner);
+    }
+
+    // ── modelo ──
+    const url = BASE_URL + o.scene.model;
+    if (!models.has(url))
+      models.set(
+        url,
+        (async () => {
+          const dracoLoader = new L.DRACOLoader().setDecoderPath({ js: dracoJsUrl, wasm: dracoWasmUrl } as any);
+          const gltf = await new L.GLTFLoader().setDRACOLoader(dracoLoader).loadAsync(url);
+          dracoLoader.dispose();
+          return gltf.scene;
+        })(),
+      );
+    const model = await models.get(url)!;
+    scene.add(model);
+
+    // tuberías: material propio por línea; resalte emisivo + pulso con fase = distancia a la fuente
+    // de esa línea (skid, red central o estación reguladora; sin UVs)
+    const uTime = { value: 0 };
+    const uPulse = { value: reduced ? 0 : 1 };
+    const glow = new THREE.Color(BRAND_BLUE);
+    type PipeU = { uActive: { value: number }; uDim: { value: number }; uHover: { value: number } };
+    const pipeIndex = new Map(o.stages.map((s, i) => [s.pipe, i]));
+    const pipes: { index: number; mesh: any; u: PipeU }[] = [];
+
+    model.traverse((obj: any) => {
+      if (!obj.isMesh) return;
+      obj.castShadow = obj.receiveShadow = true;
+      for (const m of Array.isArray(obj.material) ? obj.material : [obj.material]) {
+        if (m.transmission > 0) {
+          // vidrio / suero: transparencia simple (la transmisión real cuesta un pase extra)
+          m.transmission = 0;
+          m.transparent = true;
+          m.opacity = m.name === "glass" ? 0.18 : 0.55;
+          m.depthWrite = false;
+          obj.castShadow = false;
+        }
+        if (m.emissiveIntensity > 1) m.emissiveIntensity *= 0.3; // el bloom es para las tuberías
+      }
+      const name = pipeIndex.has(obj.name) ? obj.name : obj.parent?.name;
+      if (!pipeIndex.has(name)) return;
+      const u: PipeU = { uActive: { value: 0 }, uDim: { value: 0 }, uHover: { value: 0 } };
+      const uOrigin = { value: bl(o.stages[pipeIndex.get(name)!].origin) };
+      const mat = new THREE.MeshStandardMaterial({ color: 0xb8704f, metalness: 1, roughness: 0.35 });
+      mat.onBeforeCompile = (sh: any) => {
+        Object.assign(sh.uniforms, { uTime, uOrigin, uPulse, uGlow: { value: glow }, ...u });
+        sh.vertexShader = sh.vertexShader
+          .replace("#include <common>", "#include <common>\nvarying vec3 vWPos;")
+          .replace("#include <project_vertex>", "#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+        sh.fragmentShader = sh.fragmentShader
+          .replace(
+            "#include <common>",
+            "#include <common>\nvarying vec3 vWPos;\nuniform float uTime, uActive, uDim, uHover, uPulse;\nuniform vec3 uOrigin, uGlow;",
+          )
+          .replace(
+            "#include <emissivemap_fragment>",
+            `#include <emissivemap_fragment>
+            float pvPh = fract(distance(vWPos, uOrigin) * 0.32 - uTime * 0.42);
+            float pvBand = uPulse * smoothstep(0.0, 0.05, pvPh) * (1.0 - smoothstep(0.05, 0.24, pvPh));
+            totalEmissiveRadiance += uGlow * (uActive * (5.0 + pvBand * 16.0) + uHover * 2.5) + vec3(uActive * pvBand * 0.35);
+            diffuseColor.rgb *= mix(1.0, 0.22, uDim);`,
+          );
+      };
+      mat.customProgramCacheKey = () => "pv-pipe";
+      obj.material = mat;
+      pipes.push({ index: pipeIndex.get(name)!, mesh: obj, u });
+    });
+
+    // ── cámara + órbita con límites ──
+    const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
+    const home = { target: bl(o.view.target), az: o.view.az * D2R, el: o.view.el * D2R, dist: o.view.dist };
+    const spherePos = (az: number, el: number, dist: number, t: any) =>
+      new THREE.Vector3(
+        t.x + dist * Math.sin(az) * Math.cos(el),
+        t.y + dist * Math.sin(el),
+        t.z + dist * Math.cos(az) * Math.cos(el),
+      );
+    camera.position.copy(spherePos(home.az, home.el, home.dist, home.target));
+    camera.zoom = state.zoom;
+
+    const controls = new L.OrbitControls(camera, canvas);
+    controls.target.copy(home.target);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.rotateSpeed = 0.55;
+    // desplazar: clic derecho / shift + arrastrar (escritorio), dos dedos (móvil); acotado a la escena
+    controls.enablePan = true;
+    controls.screenSpacePanning = true;
+    controls.panSpeed = 0.8;
+    const panBox = new THREE.Box3().setFromObject(model).expandByScalar(-0.4);
+    controls.enableZoom = false; // la rueda sigue desplazando la página; el zoom va por botones
+    controls.minAzimuthAngle = AZ_LIMIT[0] * D2R;
+    controls.maxAzimuthAngle = AZ_LIMIT[1] * D2R;
+    controls.minPolarAngle = (90 - EL_LIMIT[1]) * D2R;
+    controls.maxPolarAngle = (90 - EL_LIMIT[0]) * D2R;
+    controls.update();
+    canvas.style.touchAction = "pan-y"; // en móvil: deslizar vertical = scroll de la página, horizontal = girar
+
+    type Anim = { from: any; to: any; tFrom: any; tTo: any; z0: number; z1: number; t: number };
+    let anim: Anim | null = null;
+    const goHome = () => {
+      const to = spherePos(home.az, home.el, home.dist, home.target);
+      anim = { from: camera.position.clone(), to, tFrom: controls.target.clone(), tTo: home.target.clone(), z0: camera.zoom, z1: 1, t: 0 };
+    };
+    const setZoom = (z: number) => {
+      state.zoom = THREE.MathUtils.clamp(z, ZOOM_LIMIT[0], ZOOM_LIMIT[1]);
+      const p = camera.position.clone();
+      const t = controls.target.clone();
+      anim = { from: p, to: p.clone(), tFrom: t, tTo: t.clone(), z0: camera.zoom, z1: state.zoom, t: 0 };
+    };
+    const markTouched = () => {
+      state.touched = true;
+      ui.hint.classList.add("is-hidden");
+    };
+    const onZoomIn = () => (markTouched(), setZoom(state.zoom * 1.35));
+    const onZoomOut = () => (markTouched(), setZoom(state.zoom / 1.35));
+    const onReset = () => {
+      state.zoom = 1;
+      goHome();
+    };
+    ui.zoomIn.addEventListener("click", onZoomIn);
+    ui.zoomOut.addEventListener("click", onZoomOut);
+    ui.reset.addEventListener("click", onReset);
+    controls.addEventListener("start", markTouched);
+    if (state.touched) ui.hint.classList.add("is-hidden");
+
+    // ── bloom (solo lo muy emisivo pasa el umbral) ──
+    let size = { w: 1, h: 1 };
+    let composer: any = null;
+    let bloom: any = null;
+    const dropComposer = () => {
+      composer?.dispose();
+      bloom?.dispose();
+      composer = bloom = null;
+    };
+    if (!low) {
+      composer = new L.EffectComposer(renderer);
+      composer.addPass(new L.RenderPass(scene, camera));
+      bloom = new L.UnrealBloomPass(new THREE.Vector2(1, 1), 0.85, 0.5, 1.15);
+      composer.addPass(bloom);
+      composer.addPass(new L.OutputPass());
+    }
+
+    const resize = () => {
+      const r = ui.mount.getBoundingClientRect();
+      size = { w: Math.max(1, r.width), h: Math.max(1, r.height) };
+      camera.aspect = size.w / size.h;
+      // en tarjetas más altas que 16:10 se abre el FOV para que el cuarto siga entrando a lo ancho
+      camera.fov = Math.max(26, (2 * Math.atan(Math.tan(20 * D2R) / camera.aspect)) / D2R);
+      camera.updateProjectionMatrix();
+      renderer.setSize(size.w, size.h, false);
+      composer?.setPixelRatio(pixelRatio);
+      composer?.setSize(size.w, size.h);
+    };
+    const ro = new ResizeObserver(resize);
+    ro.observe(ui.mount);
+    resize();
+
+    // ── hover / clic sobre tuberías (raycaster con tolerancia: los tubos miden 15–22 mm) ──
+    const ray = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const RING = [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6], [10, 10], [-10, 10], [10, -10], [-10, -10]];
+    let hover = -1;
+    let hoverPoint: any = null;
+    let labelTimer = 0;
+    const pick = (cx: number, cy: number) => {
+      const r = canvas.getBoundingClientRect();
+      const meshes = pipes.map((p) => p.mesh);
+      for (const [dx, dy] of RING) {
+        ndc.set(((cx + dx - r.left) / r.width) * 2 - 1, -((cy + dy - r.top) / r.height) * 2 + 1);
+        ray.setFromCamera(ndc, camera);
+        const hit = ray.intersectObjects(meshes, false)[0];
+        if (hit) return { index: pipes[meshes.indexOf(hit.object)].index, point: hit.point };
+      }
+      return null;
+    };
+    const showHover = (h: { index: number; point: any } | null) => {
+      hover = h ? h.index : -1;
+      hoverPoint = h?.point ?? null;
+      ui.label.textContent = h ? o.stages[h.index].label : "";
+      ui.label.classList.toggle("is-visible", !!h);
+      canvas.style.cursor = h ? "pointer" : "";
+    };
+    let down: { x: number; y: number } | null = null;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && !e.buttons) showHover(pick(e.clientX, e.clientY));
+    };
+    const onDown = (e: PointerEvent) => (down = { x: e.clientX, y: e.clientY });
+    const onUp = (e: PointerEvent) => {
+      // clic/tap sin arrastre sobre una tubería => resalta esa línea
+      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) {
+        const h = pick(e.clientX, e.clientY);
+        if (h) {
+          o.setActive(h.index, true);
+          showHover(h);
+          clearTimeout(labelTimer);
+          if (e.pointerType !== "mouse") labelTimer = window.setTimeout(() => showHover(null), 2200);
+        }
+      }
+      down = null;
+    };
+    const onLeave = () => showHover(null);
+    canvas.addEventListener("pointermove", onMove);
+    canvas.addEventListener("pointerdown", onDown);
+    canvas.addEventListener("pointerup", onUp);
+    canvas.addEventListener("pointerleave", onLeave);
+
+    // ── bucle ──
+    let raf = 0;
+    let last = performance.now();
+    let frames = 0;
+    let slow = 0;
+    let first = true;
+    let cycleAt = performance.now() + 3600;
+    const proj = new THREE.Vector3();
+    const damp = (cur: number, to: number, k: number, dt: number) => cur + (to - cur) * (1 - Math.exp(-k * dt));
+    const swayBase = { az: home.az };
+
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (!reduced) uTime.value = now / 1000;
+
+      // sin interacción: leve vaivén de cámara y la leyenda recorre las 4 líneas
+      if (!reduced && !state.touched && !anim) {
+        const az = swayBase.az + Math.sin(now / 2600) * 0.1;
+        camera.position.copy(spherePos(az, home.el, home.dist, home.target));
+      }
+      if (!reduced && state.auto && now > cycleAt) {
+        cycleAt = now + 3600;
+        o.setActive((state.active + 1) % o.stages.length);
+      }
+      if (anim) {
+        anim.t = Math.min(1, anim.t + dt / 0.6);
+        const e = 1 - Math.pow(1 - anim.t, 3);
+        camera.position.lerpVectors(anim.from, anim.to, e);
+        controls.target.lerpVectors(anim.tFrom, anim.tTo, e);
+        camera.zoom = THREE.MathUtils.lerp(anim.z0, anim.z1, e);
+        camera.updateProjectionMatrix();
+        if (anim.t >= 1) anim = null;
+      } else {
+        controls.target.clamp(panBox.min, panBox.max); // el paneo no puede sacar la escena del cuadro
+      }
+      controls.update();
+
+      for (const p of pipes) {
+        const on = p.index === state.active;
+        p.u.uActive.value = damp(p.u.uActive.value, on ? 1 : 0, 6, dt);
+        p.u.uDim.value = damp(p.u.uDim.value, on || p.index === hover ? 0 : 1, 6, dt);
+        p.u.uHover.value = damp(p.u.uHover.value, p.index === hover && !on ? 1 : 0, 10, dt);
+      }
+      if (hoverPoint) {
+        proj.copy(hoverPoint).project(camera);
+        ui.label.style.left = `${((proj.x + 1) / 2) * size.w}px`;
+        ui.label.style.top = `${((1 - proj.y) / 2) * size.h}px`;
+      }
+
+      if (composer) composer.render();
+      else renderer.render(scene, camera);
+      if (first) {
+        first = false;
+        ui.poster.classList.add("is-hidden");
+      }
+
+      // equipos lentos: primero sin bloom; si aún no alcanza, sin sombras y pixelRatio 1
+      if (++frames > 30 && frames < 400) {
+        slow = dt > 0.028 ? slow + dt : Math.max(0, slow - dt * 0.5);
+        if (slow > 1.2) {
+          slow = 0;
+          if (composer) dropComposer();
+          else if (renderer.shadowMap.enabled || pixelRatio > 1) {
+            renderer.shadowMap.enabled = key.castShadow = false;
+            pixelRatio = 1;
+            renderer.setPixelRatio(1);
+            resize();
+          }
+        }
+      }
+    };
+    raf = requestAnimationFrame(loop);
+
+    return {
+      dispose() {
+        cancelAnimationFrame(raf);
+        clearTimeout(labelTimer);
+        ro.disconnect();
+        controls.removeEventListener("start", markTouched);
+        controls.dispose();
+        ui.zoomIn.removeEventListener("click", onZoomIn);
+        ui.zoomOut.removeEventListener("click", onZoomOut);
+        ui.reset.removeEventListener("click", onReset);
+        canvas.removeEventListener("pointermove", onMove);
+        canvas.removeEventListener("pointerdown", onDown);
+        canvas.removeEventListener("pointerup", onUp);
+        canvas.removeEventListener("pointerleave", onLeave);
+        showHover(null);
+        dropComposer();
+        scene.remove(model); // la geometría queda en memoria y se vuelve a subir a la GPU al regresar
+        model.traverse((obj: any) => {
+          if (!obj.isMesh) return;
+          obj.geometry.dispose();
+          (Array.isArray(obj.material) ? obj.material : [obj.material]).forEach((m: any) => m.dispose());
+        });
+        key.shadow.map?.dispose();
+        envTex.dispose();
+        pmrem.dispose();
+        renderer.dispose();
+        renderer.forceContextLoss();
+        canvas.remove();
+        ui.poster.classList.remove("is-hidden");
+      },
+    };
+  }
+</script>

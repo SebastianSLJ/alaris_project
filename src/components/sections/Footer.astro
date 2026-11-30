@@ -6,10 +6,10 @@ import { footer, site } from "../../content/home";
 ---
 
 <footer data-theme="dark">
-  <div class="container-x py-16 lg:py-20">
-    <div class="grid gap-12 lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))] lg:gap-10">
+  <div class="container-x py-12 lg:py-16">
+    <div class="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))] lg:gap-10">
       <!-- brand -->
-      <div>
+      <div class="col-span-2 sm:col-span-3 lg:col-span-1">
         <a href="#hero" aria-label={site.name} class="inline-block">
           <Image src={logo} alt={site.name} height={80} class="block h-10 w-auto" />
         </a>
@@ -24,7 +24,7 @@ import { footer, site } from "../../content/home";
         footer.columns.map((col) => (
           <nav aria-label={col.title}>
             <h2 class="text-sm font-semibold uppercase tracking-[0.12em] text-fg">{col.title}</h2>
-            <ul class="mt-5 space-y-3">
+            <ul class="mt-4 space-y-2.5">
               {col.links.map((l) => (
                 <li>
                   <a href={l.href} class="text-[15px] text-fg-muted transition-colors hover:text-fg">
@@ -40,7 +40,7 @@ import { footer, site } from "../../content/home";
       <!-- social -->
       <div>
         <h2 class="text-sm font-semibold uppercase tracking-[0.12em] text-fg">{footer.socialTitle}</h2>
-        <ul class="mt-5 space-y-3">
+        <ul class="mt-4 space-y-2.5">
           {
             footer.social.map((s) => (
               <li>
@@ -62,7 +62,7 @@ import { footer, site } from "../../content/home";
       </div>
     </div>
 
-    <div class="mt-14 flex flex-col gap-3 border-t border-line pt-6 text-sm text-fg-muted sm:flex-row sm:items-center sm:justify-between">
+    <div class="mt-10 flex flex-col gap-3 border-t border-line pt-6 text-sm text-fg-muted sm:flex-row sm:items-center sm:justify-between">
       <p>{footer.copyright}</p>
       {
         site.privacyPolicyHref ? (
